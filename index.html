@@ -18,7 +18,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 .top .emp b{display:block;font-size:17px}
 .top .emp span{font-size:13px;color:#9aa5b1}
 .reloj{margin-left:auto;text-align:right}
-.reloj b{display:block;font-size:30px;font-variant-numeric:tabular-nums;line-height:1}
+.reloj b{display:block;font-size:30px;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+@media (max-width:420px){.reloj b{font-size:24px}}
 .reloj span{font-size:13px;color:#9aa5b1}
 .panel{flex:1;background:#eef0f2;border-radius:22px 22px 0 0;padding:18px;display:flex;flex-direction:column}
 h1{font-size:24px;margin:2px 0 14px;text-align:center}
@@ -72,11 +73,41 @@ body.tema.fondo .otra{color:#fff}
 .qr{display:block;margin:0 auto 14px;background:var(--kc);color:#fff;font-size:20px;font-weight:700;padding:14px 22px;border-radius:14px}
 .cola{background:#7a5a00;color:#fff;text-align:center;padding:8px;font-size:15px;display:none}.cola.on{display:block}
 .bienv{text-align:center;font-size:17px;margin:-6px 0 12px;color:#3d4652}
+/* 17.1: fondo en capas (encabezado, pantalla completa o solo abajo), velo y animaciones ligeras */
+.app{position:relative;z-index:1}
+#kfondo{position:fixed;left:0;right:0;top:0;bottom:0;z-index:0;overflow:hidden;display:none;pointer-events:none}
+#kfondo .img{position:absolute;inset:-14px;background-repeat:no-repeat}
+#kfondo .velo{position:absolute;inset:0}
+body.f2 #kfondo{display:block}
+body.f2 .top{position:relative}
+body.f2.m-completo .panel,body.f2.m-panel .panel{background:transparent}
+body.f2.m-completo .top{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0))}
+body.f2 .top .emp b,body.f2 .reloj b{text-shadow:0 1px 3px rgba(0,0,0,.35)}
+body.f2.th-osc .top,body.f2.th-osc .top .emp span,body.f2.th-osc .reloj span{color:#1d232b}
+body.f2.th-osc .top .emp b,body.f2.th-osc .reloj b{text-shadow:0 1px 2px rgba(255,255,255,.5)}
+body.f2.tp-cla h1,body.f2.tp-cla .pie,body.f2.tp-cla .centro>.msg,body.f2.tp-cla .gps,body.f2.tp-cla .bienv,body.f2.tp-cla .otra{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+body.f2.tp-osc h1,body.f2.tp-osc .pie,body.f2.tp-osc .centro>.msg,body.f2.tp-osc .gps,body.f2.tp-osc .bienv,body.f2.tp-osc .otra{color:#1d232b;text-shadow:0 1px 2px rgba(255,255,255,.6)}
+.top img{padding:3px 6px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.pad button,.tipos button,.boton,.tra,.qr{transition:transform .08s ease,box-shadow .08s ease}
+.pad button:active,.tipos button:active,.boton:active,.qr:active{transform:translateY(2px) scale(.98)}
+.ok171{width:112px;height:112px;margin:10px auto 6px;display:block}
+.ok171 circle{fill:#1a7f37;transform-origin:center;animation:ok171c .35s ease-out both}
+.ok171 .anillo{fill:none;stroke:#1a7f37;stroke-width:3;opacity:0;transform-origin:center;animation:ok171r .7s ease-out .15s both}
+.ok171 path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:ok171p .35s ease-out .25s forwards}
+@keyframes ok171c{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ok171r{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+@keyframes ok171p{to{stroke-dashoffset:0}}
+.sacude{animation:sacude .4s ease}
+@keyframes sacude{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.pulso{animation:pulso 2.4s ease-in-out infinite}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--kc) 22%,transparent)}}
+@media (prefers-reduced-motion:reduce){.ok171 circle,.ok171 .anillo,.ok171 path,.sacude,.pulso{animation:none!important}.ok171 path{stroke-dashoffset:0}.pad button,.tipos button,.boton,.tra,.qr{transition:none}}
 </style>
 </head>
 <body>
 <div class="banner" id="sinRed">📵 Sin internet: puedes checar con tu PIN o gafete y se manda solo cuando vuelva la señal.</div>
 <div class="cola" id="cola"></div>
+<div id="kfondo" aria-hidden="true"><div class="img"></div><div class="velo"></div></div>
 <div class="app">
   <div class="top"><span id="logo"></span><div class="emp"><b>Checador</b><span id="knombre">Checador</span></div><div class="reloj"><b id="hora">--:--</b><span id="fecha"></span></div><button type="button" class="btop" id="pc" aria-label="Pantalla completa">⛶</button></div>
   <div class="panel" id="pant"><div class="cargando">Cargando…</div></div>
@@ -137,7 +168,16 @@ setInterval(function () { if (typeof sincronizar === 'function' && navigator.onL
 function tocar() { clearTimeout(inactivo); if (S.paso && S.paso !== 'inicio') inactivo = setTimeout(inicio, S.paso === 'listo' ? 7000 : 60000); }
 document.addEventListener('click', tocar, true);
 document.addEventListener('input', tocar, true);
-function pintar(h) { $('pant').innerHTML = h; tocar(); }
+var OK171 = '<svg class="ok171" viewBox="0 0 100 100" aria-hidden="true"><circle class="anillo" cx="50" cy="50" r="44"></circle><circle cx="50" cy="50" r="44"></circle><path d="M30 52 l13 13 l27 -29"></path></svg>';
+function pintar(h) {
+  var ok = h.indexOf('<div class="listo">✅</div>') >= 0;
+  if (ok) h = h.replace('<div class="listo">✅</div>', '<div class="listo" role="img" aria-label="Listo">' + OK171 + '</div>');
+  $('pant').innerHTML = h; tocar();
+  if (ok) { try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { /* nada */ } }
+  var er = document.querySelector('#pant .err');
+  if (er) { er.classList.add('sacude'); var pu = document.querySelector('#pant .puntos'); if (pu) pu.classList.add('sacude'); try { if (navigator.vibrate) navigator.vibrate([40, 50, 40]); } catch (e) { /* nada */ } }
+  if (PT && S.paso === 'tipo') { var b = document.querySelector('#pant .tipos button.s'); if (b) b.classList.add('pulso'); }
+}
 function apagado() { pararCamara(); S = { paso: 'apagado' }; pintar('<div class="centro"><h1>Este kiosko está apagado</h1><p class="msg">Pide a tu encargado que lo prenda en el panel (Ajustes → Kioscos).</p></div>'); }
 function avatar(t, grande) {
   var f = fotos[t.id];
@@ -561,8 +601,59 @@ function sincronizar() {
 window.addEventListener('online', function () { setTimeout(sincronizar, 2000); });
 setInterval(sincronizar, 60000);
 /* ---- Tema ---- */
+var FONDO171 = { t: null, uri: '', lum: null };
+function hexRgb171(h) { h = String(h || '').replace('#', ''); if (!/^[0-9a-f]{6}$/i.test(h)) return null; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function lumRgb171(c) { return c ? 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] : 0; }
+/* Acomoda las capas del fondo según el modo: encabezado, pantalla completa o solo abajo (como antes). */
+function colocarFondo171() {
+  var t = FONDO171.t, f = $('kfondo'), top = document.querySelector('.top'); if (!t || !f || !top) return;
+  var h = top.offsetHeight + ($('sinRed').offsetHeight || 0) + ($('cola').offsetHeight || 0), m = t.modo || 'panel';
+  f.style.top = m === 'panel' ? h + 'px' : '0'; f.style.bottom = m === 'encabezado' ? 'auto' : '0'; f.style.height = m === 'encabezado' ? h + 'px' : '';
+  f.style.borderRadius = m === 'panel' ? '22px 22px 0 0' : '0';
+}
+function aplicarFondo171(t, uri) {
+  var b = document.body, img = document.querySelector('#kfondo .img'), velo = document.querySelector('#kfondo .velo');
+  ['f2', 'm-panel', 'm-completo', 'm-encabezado', 'th-osc', 'tp-cla', 'tp-osc'].forEach(function (c) { b.classList.remove(c); });
+  FONDO171 = { t: t, uri: uri, lum: null };
+  if (!t || !uri) return false;
+  var m = ['panel', 'completo', 'encabezado'].indexOf(t.modo) >= 0 ? t.modo : 'panel';
+  b.classList.add('f2', 'm-' + m); b.classList.remove('fondo'); $('pant').style.backgroundImage = '';
+  img.style.backgroundImage = 'url(' + uri + ')';
+  img.style.backgroundPosition = (t.fx === undefined ? 50 : t.fx) + '% ' + (t.fy === undefined ? 50 : t.fy) + '%';
+  img.style.backgroundSize = 'cover';
+  img.style.transformOrigin = img.style.backgroundPosition;
+  img.style.transform = t.zoom && t.zoom > 100 ? 'scale(' + (t.zoom / 100) + ')' : '';
+  img.style.filter = t.blur ? 'blur(' + t.blur + 'px)' : '';
+  var o = (t.oscurecer || 0) / 100, claro = t.velo === 'claro';
+  velo.style.background = 'rgba(' + (claro ? '255,255,255' : '0,0,0') + ',' + o + ')';
+  colocarFondo171();
+  // el texto se pone blanco o negro según qué tan clara quede la imagen con su velo
+  var im = new Image();
+  im.onload = function () {
+    var lum = 128;
+    try { var c = document.createElement('canvas'); c.width = 24; c.height = 24; var x = c.getContext('2d'); x.drawImage(im, 0, 0, 24, 24); var d = x.getImageData(0, 0, 24, 24).data, s = 0; for (var i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; lum = s / (d.length / 4); } catch (e) { /* nada */ }
+    var ef = lum * (1 - o) + (claro ? 255 : 0) * o;
+    FONDO171.lum = ef;
+    if (m !== 'encabezado') b.classList.add(ef > 150 ? 'tp-osc' : 'tp-cla');
+    var hc = hexRgb171(t.hColor), hf = (t.hFuerza || 0) / 100;
+    var efH = m === 'panel' ? 31 : (hc && hf ? lumRgb171(hc) * hf + ef * (1 - hf) : (m === 'completo' ? ef * 0.6 : ef));
+    if (efH > 150) b.classList.add('th-osc');
+  };
+  im.src = uri;
+  return true;
+}
+window.addEventListener('resize', colocarFondo171);
 function aplicarTema(t) {
   document.body.classList.toggle('tema', !!t);
+  var top0 = document.querySelector('.top'), hc0 = t && hexRgb171(t.hColor);
+  if (top0) top0.style.background = hc0 && t.hFuerza ? 'rgba(' + hc0.join(',') + ',' + (t.hFuerza / 100) + ')' : '';
+  if (t && t.fondo && t.modo && t.modo !== 'viejo') {
+    document.documentElement.style.setProperty('--kc', t.color || '#e8741e');
+    if (LOGO) $('logo').style.display = t.logo === false ? 'none' : '';
+    api('kioskoFondo', [KT]).then(function (u) { if (u) aplicarFondo171(t, u); }).catch(function () {});
+    return;
+  }
+  aplicarFondo171(null, '');
   document.documentElement.style.setProperty('--kc', t && t.color ? t.color : '#e8741e');
   if (LOGO) $('logo').style.display = t && t.logo === false ? 'none' : '';
   var p = $('pant');
@@ -1123,7 +1214,7 @@ inicioPersonal = function () {
 };
 function misCosasHtml() {
   var X = D.sol, E = D.encuestas || [], h = '';
-  if (!X && !E.length) return '';
+  if (!X && !E.length && !(D.recibos && D.recibos.length)) return '';
   E.filter(function (e) { return !e.respondida; }).forEach(function (e) {
     h += '<div class="mc enc"><div class="mc-t">🗳️ Encuesta' + (e.anonima ? ' (anónima)' : '') + '</div><div class="mc-p">' + esc(e.pregunta) + '</div>' +
       (e.tipo === 'texto' ? '<textarea id="encTxt_' + esc(e.id) + '" maxlength="400" rows="3" class="mc-in"></textarea><button type="button" class="boton s" data-sol="encTxt" data-id="' + esc(e.id) + '">Mandar</button>'
@@ -1141,6 +1232,13 @@ function misCosasHtml() {
       var e = { PENDIENTE: '⏳ Esperando', APROBADA: '✅ Aprobada', RECHAZADA: '❌ No aprobada', CANCELADA: 'Cancelada' }[s.estado] || s.estado;
       return '<div class="mc-f"><span>' + esc(s.texto) + (s.nota ? '<br><small>' + esc(s.nota) + '</small>' : '') + '</span><b>' + e + '</b>' + (s.estado === 'PENDIENTE' ? '<button type="button" class="otra mc-x" data-sol="cancelar" data-id="' + esc(s.id) + '">Cancelar</button>' : '') + '</div>'; }).join('') + '</div>';
   }
+  if (D.recibos && D.recibos.length) h += '<div class="mc"><div class="mc-t">📄 Mis recibos de nómina</div>' + D.recibos.map(function (r) {
+    return '<div class="mc-f"><span>' + esc(r.texto) + '</span>' + (r.pdf ? '<button type="button" class="boton claro mc-b" data-rec="ver" data-id="' + esc(r.uuid) + '">Ver</button>' : '') +
+      '<button type="button" class="boton claro mc-b" data-rec="compartir" data-id="' + esc(r.uuid) + '" aria-label="Compartir">📤</button>' +
+      (r.xml ? '<button type="button" class="boton claro mc-b" data-rec="xml" data-id="' + esc(r.uuid) + '">XML</button>' : '') +
+      (r.pdf ? '<button type="button" class="boton claro mc-b" data-rec="pdf" data-id="' + esc(r.uuid) + '">PDF</button>' : '') + '</div>';
+  }).join('') + ((D.recibosAnios || []).length ? '<div class="mc-ops">' + D.recibosAnios.slice(0, 3).map(function (a) { return '<button type="button" class="boton claro" data-reczip="' + esc(a) + '">📦 Todos los de ' + esc(a) + ' (ZIP)</button>'; }).join('') + '</div>' : '') +
+    (D.correoRecibos ? correoRecHtml() : '') + '</div>';
   return '<div class="mis">' + h + '</div>';
 }
 function formSolicitud(tipo, err) {
@@ -1186,6 +1284,65 @@ document.addEventListener('click', function (ev) {
     }).catch(function () { b.disabled = false; });
   }
 });
+// recibos propios: ver, compartir, descargar, ZIP del año y por correo
+function bytesB64(b64) { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+function bajarArchivo(r) {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytesB64(r.b64)], { type: r.mime })); a.download = r.nombre; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function pedirRecibo(id, tipo) { return api('personalRecibo', [PT, id, tipo]).then(function (r) { if (r && r.apagado) { apagado(); throw new Error('apagado'); } if (!r || r.error) throw new Error((r && r.error) || 'No se pudo.'); return r; }); }
+function correoRecHtml() {
+  var C = D.correoRecibos;
+  if (C.correo) return '<div class="mc-p" style="margin-top:10px">✉️ Tus recibos pueden llegarte a <b>' + esc(C.correo) + '</b></div><div class="mc-ops">' +
+    (D.recibosAnios || []).slice(0, 2).map(function (a) { return '<button type="button" class="boton claro" data-reccor="enviar" data-v="' + esc(a) + '">✉️ Mándame los de ' + esc(a) + '</button>'; }).join('') +
+    '<button type="button" class="otra" data-reccor="quitar">Quitar mi correo</button></div>';
+  if (S.recCod) return '<div class="mc-p" style="margin-top:10px">Escribe el código de 6 números que te llegó a <b>' + esc(S.recCod) + '</b></div><input id="recCod" class="mc-in" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button type="button" class="boton s" data-reccor="confirmar">Confirmar</button><button type="button" class="otra" data-reccor="otro">Otro correo</button>';
+  return '<div class="mc-p" style="margin-top:10px">✉️ ¿Los quieres en tu correo? Escríbelo y te mando un código para confirmar que es tuyo.</div><input id="recMail" class="mc-in" type="email" inputmode="email" placeholder="tucorreo@gmail.com"><button type="button" class="boton s" data-reccor="pedir">Mandar código</button>';
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-rec]'); if (!b || !PT) return;
+  var tipo = b.getAttribute('data-rec'), id = b.getAttribute('data-id'), txt = b.textContent; b.disabled = true; b.textContent = '…';
+  var fin = function () { b.disabled = false; b.textContent = txt; };
+  if (tipo === 'ver') {
+    var w = window.open('', '_blank');
+    pedirRecibo(id, 'pdf').then(function (r) { fin(); var u = URL.createObjectURL(new Blob([bytesB64(r.b64)], { type: 'application/pdf' })); if (w) w.location.href = u; else bajarArchivo(r); }).catch(function (e) { fin(); if (w) w.close(); if (e.message !== 'apagado') alert(e.message || 'No se pudo conectar.'); });
+    return;
+  }
+  if (tipo === 'compartir') {
+    Promise.all([pedirRecibo(id, 'pdf').catch(function () { return null; }), pedirRecibo(id, 'xml').catch(function () { return null; })]).then(function (l) {
+      fin(); l = l.filter(Boolean); if (!l.length) { alert('No se pudo.'); return; }
+      var files = l.map(function (r) { return new File([bytesB64(r.b64)], r.nombre, { type: r.mime }); });
+      if (navigator.canShare && navigator.canShare({ files: files })) navigator.share({ files: files, title: l[0].nombre }).catch(function () { /* canceló */ });
+      else { l.forEach(bajarArchivo); alert('Tu celular no deja compartir directo: se descargaron para que los mandes tú.'); }
+    });
+    return;
+  }
+  pedirRecibo(id, tipo).then(function (r) { fin(); bajarArchivo(r); }).catch(function (e) { fin(); if (e.message !== 'apagado') alert(e.message || 'No se pudo conectar.'); });
+});
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-reczip],[data-reccor]'); if (!b || !PT) return;
+  var txt = b.textContent; b.disabled = true; b.textContent = 'Un momento…';
+  var fin = function () { b.disabled = false; b.textContent = txt; };
+  var repinta = function () { var m = document.querySelector('.mis'); if (m) m.outerHTML = misCosasHtml(); };
+  if (b.hasAttribute('data-reczip')) {
+    api('personalRecibosZip', [PT, b.getAttribute('data-reczip')]).then(function (r) { fin(); if (r && r.apagado) return apagado(); if (!r || r.error) { alert((r && r.error) || 'No se pudo.'); return; } bajarArchivo(r); }).catch(function () { fin(); alert('No se pudo conectar.'); });
+    return;
+  }
+  var a = b.getAttribute('data-reccor'), d = {};
+  if (a === 'otro') { S.recCod = ''; repinta(); return; }
+  if (a === 'pedir') d.correo = ($('recMail') || {}).value;
+  if (a === 'confirmar') d.codigo = ($('recCod') || {}).value;
+  if (a === 'enviar') d.anio = b.getAttribute('data-v');
+  if (a === 'quitar' && !confirm('¿Quitar tu correo? Ya no te llegarán tus recibos ahí.')) { fin(); return; }
+  api('personalCorreo', [PT, a, d]).then(function (r) {
+    fin(); if (r && r.apagado) return apagado();
+    if (!r || r.error) { alert((r && r.error) || 'No se pudo.'); return; }
+    if (a === 'pedir') S.recCod = d.correo;
+    if (a === 'confirmar') { S.recCod = ''; D.correoRecibos.correo = r.correo; }
+    if (a === 'quitar') D.correoRecibos.correo = '';
+    alert(r.texto); repinta();
+  }).catch(function () { fin(); alert('No se pudo conectar.'); });
+});
 // la foto de la incapacidad usa la misma cámara del celular
 $('inCam').addEventListener('change', function (ev) {
   if (!S.solFotoPend) return;
@@ -1201,6 +1358,30 @@ $('inCam').addEventListener('change', function (ev) {
     '.mc-t{font-weight:700;font-size:16px;margin-bottom:8px}.mc-p{font-size:17px;margin-bottom:10px}.mc-f{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #eceef0;font-size:15px}.mc-f:first-of-type{border-top:0}' +
     '.mc-f span{flex:1}.mc-f small{color:#5a6470}.mc-f i{font-style:normal;font-size:12px;color:#5a6470}.mc-ops{display:flex;flex-direction:column;gap:8px}.mc-ops .boton{font-size:17px;padding:13px}' +
     '.mc-b{width:auto;font-size:15px;padding:9px 12px}.mc-x{padding:4px;font-size:14px;margin:0}.mc-l{display:block;font-size:15px;color:#3d4652;margin:10px 0}.mc-in{display:block;width:100%;margin-top:5px;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid #c9ced4;background:#fff}';
+  document.head.appendChild(st);
+})();
+/* 17.0: tarjeta del turno de hoy en el checador personal */
+function turnoHtml17() {
+  var t = D && D.turno17; if (!t) return '';
+  var col = { verde: ['#dcf3e2', '#135c27'], naranja: ['#fdebd8', '#8a3f0b'], azul: ['#e6eef8', '#1f4f82'], morado: ['#f3e8ff', '#6b21a8'], gris: ['#eef0f2', '#3d4652'] }[t.color] || ['#eef0f2', '#3d4652'];
+  var tile = function (ic, et, v) { return '<div class="tu-c"><span>' + ic + ' ' + et + '</span><b>' + (v ? esc(v) : '—') + '</b></div>'; };
+  return '<div class="tu17"><div class="tu-h"><div><div class="tu-d">Hoy · ' + esc(t.dia) + '</div><div class="tu-x">' + esc(t.horario || 'Sin horario') + '</div></div>' +
+    '<span class="tu-e" style="background:' + col[0] + ';color:' + col[1] + '">' + esc(t.etiqueta) + '</span></div>' +
+    '<div class="tu-g">' + tile('🟢', 'Entrada', t.entrada) + tile('🔴', 'Salida', t.salida) + (t.lugar ? tile('📍', 'Lugar', t.lugar) : '') + '</div></div>';
+}
+(function () {
+  var antes = inicioPersonal;
+  inicioPersonal = function () {
+    antes.apply(this, arguments);
+    if (!D || S.paso !== 'tipo') return;
+    var h1 = document.querySelector('.centro h1');
+    if (h1 && !document.querySelector('.tu17')) h1.insertAdjacentHTML('afterend', turnoHtml17());
+  };
+  var st = document.createElement('style');
+  st.textContent = '.tu17{width:100%;max-width:560px;margin:4px auto 12px;background:#fff;border-radius:16px;padding:14px 16px;text-align:left;box-shadow:0 1px 3px rgba(0,0,0,.08)}' +
+    '.tu-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.tu-d{font-size:13px;color:#5a6470;text-transform:capitalize}.tu-x{font-size:24px;font-weight:800;margin-top:2px;color:#1f262e}' +
+    '.tu-e{border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px;white-space:nowrap}.tu-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:12px}' +
+    '.tu-c{background:#f4f6f8;border-radius:12px;padding:9px 11px}.tu-c span{display:block;font-size:12.5px;color:#5a6470}.tu-c b{display:block;font-size:18px;margin-top:2px;color:#1f262e;overflow-wrap:anywhere}';
   document.head.appendChild(st);
 })();
 if (FUERA && (!API || (!KT && !PT))) pintar('<div class="centro"><h1>Falta el enlace del kiosko</h1><p class="msg">Esta página se abre con el enlace de cada kiosko: en el panel, Ajustes → Kioscos → «Copiar enlace», y ábrelo en este aparato.</p></div>');
